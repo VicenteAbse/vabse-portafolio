@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUpRight, Mail } from "lucide-react";
 import { contact, projects, site, techGroups, terminalScript, type Project } from "@/content/site";
 import { cn } from "@/lib/utils";
 import { CopyEmail } from "./copy-email";
+import { BrowserFrame } from "./device-frames";
 import { GitHubIcon, LinkedInIcon } from "./icons";
 import { Reveal } from "./reveal";
 import { SpotlightCard } from "./spotlight-card";
@@ -95,10 +96,10 @@ export function About() {
   );
 }
 
-const statusLabel = { produccion: "En producción", desarrollo: "En desarrollo" } as const;
+const statusLabel = { produccion: "En producción", demo: "Demo en línea", desarrollo: "En desarrollo" } as const;
 
 export function StatusBadge({ status }: { status: NonNullable<Project["status"]> }) {
-  const live = status === "produccion";
+  const live = status !== "desarrollo";
   return (
     <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-2.5 py-0.5 font-mono text-xs text-foreground/80">
       <span className="relative flex size-2">
@@ -122,8 +123,23 @@ export function StackList({ stack }: { stack: string[] }) {
   );
 }
 
+export function RepoLinks({ repos = [] }: { repos?: Project["repos"] }) {
+  return repos.map((r) => (
+    <a
+      key={r.url}
+      href={r.url}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`Código en GitHub: ${r.label}`}
+      className="inline-flex items-center gap-1.5 text-muted transition hover:text-foreground"
+    >
+      <GitHubIcon className="size-4" /> {r.label}
+    </a>
+  ));
+}
+
 function ProjectLinks({ p }: { p: Project }) {
-  if (!p.url && !p.repo && !p.demo) return null;
+  if (!p.url && !p.repos?.length && !p.demo) return null;
   return (
     <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-6 text-sm">
       {p.url && (
@@ -137,11 +153,7 @@ function ProjectLinks({ p }: { p: Project }) {
           Visitar {new URL(p.url).hostname.replace(/^www\./, "")} <ArrowUpRight className="size-4" />
         </a>
       )}
-      {p.repo && (
-        <a href={p.repo} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-muted transition hover:text-foreground">
-          <GitHubIcon className="size-4" /> Código
-        </a>
-      )}
+      <RepoLinks repos={p.repos} />
       {p.demo && (
         <a href={p.demo} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted transition hover:text-foreground">
           Ver demo <ArrowUpRight className="size-4" />
@@ -181,17 +193,9 @@ function FeaturedProject({ p }: { p: Project }) {
             target="_blank"
             rel="noreferrer"
             aria-label={host ? `Abrir ${host}` : p.name}
-            className="block overflow-hidden rounded-xl border border-border bg-background shadow-2xl shadow-black/50"
+            className="block"
           >
-            <div className="flex items-center gap-1.5 border-b border-border px-3 py-2">
-              <span className="size-2.5 rounded-full bg-white/15" />
-              <span className="size-2.5 rounded-full bg-white/15" />
-              <span className="size-2.5 rounded-full bg-white/15" />
-              {host && (
-                <span className="mx-auto rounded-md bg-white/5 px-3 py-0.5 font-mono text-[11px] text-muted">{host}</span>
-              )}
-            </div>
-            <div className="overflow-hidden">
+            <BrowserFrame host={host}>
               <Image
                 src={p.preview.src}
                 alt={p.preview.alt}
@@ -200,7 +204,7 @@ function FeaturedProject({ p }: { p: Project }) {
                 sizes="(min-width: 1024px) 560px, 100vw"
                 className="h-auto w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
               />
-            </div>
+            </BrowserFrame>
           </a>
         )}
       </article>
@@ -235,10 +239,45 @@ function PhoneStack({ shots }: { shots: { src: string; caption: string }[] }) {
   );
 }
 
-// `wide`: la tarjeta ocupa todo el ancho (no tiene pareja en la fila) y, si el proyecto
-// tiene capturas, muestra las primeras en marcos de teléfono al costado.
+type Shot = { src: string; caption: string };
+
+// Sitio web responsive: ventana de navegador con un teléfono delante. Abre el sitio.
+function WebPreview({ url, desktop, phone }: { url: string; desktop: Shot; phone?: Shot }) {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`Abrir ${host}`}
+      className={cn("relative z-10 block", phone && "pr-5 pb-6 sm:pr-8")}
+    >
+      <BrowserFrame host={host}>
+        <Image
+          src={desktop.src}
+          alt=""
+          width={1920}
+          height={1200}
+          sizes="(min-width: 1024px) 560px, 100vw"
+          className="h-auto w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+        />
+      </BrowserFrame>
+      {phone && (
+        <div className="absolute right-0 bottom-0 w-[22%] rounded-[0.9rem] border border-white/10 bg-[#0c0c10] p-1 shadow-2xl shadow-black/60 transition-transform duration-500 ease-out group-hover:-translate-y-2 sm:rounded-[1.2rem]">
+          <div className="relative aspect-[720/1396] overflow-hidden rounded-[0.65rem] sm:rounded-[0.95rem]">
+            <Image src={phone.src} alt="" fill sizes="130px" className="object-cover object-top" />
+          </div>
+        </div>
+      )}
+    </a>
+  );
+}
+
+// `wide`: la tarjeta ocupa todo el ancho y, si el proyecto tiene capturas,
+// las muestra al costado: ventana de navegador si es un sitio web, teléfonos si es una app.
 function ProjectCard({ p, wide }: { p: Project; wide?: boolean }) {
   const href = p.detail ? `/proyectos/${p.detail.slug}/` : undefined;
+  const desktop = wide && p.url ? p.detail?.desktopScreenshots?.[0] : undefined;
   const shots = wide ? (p.detail?.screenshots.slice(0, 3) ?? []) : [];
   return (
     <SpotlightCard className="h-full" accent={p.brand?.accent}>
@@ -247,7 +286,7 @@ function ProjectCard({ p, wide }: { p: Project; wide?: boolean }) {
       <article
         className={cn(
           "h-full p-6 sm:p-8",
-          shots.length > 0 ? "grid items-center gap-8 lg:grid-cols-[1fr_1fr]" : "flex flex-col",
+          shots.length > 0 || desktop ? "grid items-center gap-8 lg:grid-cols-[1fr_1fr]" : "flex flex-col",
         )}
       >
         <div className="flex h-full flex-col">
@@ -281,7 +320,11 @@ function ProjectCard({ p, wide }: { p: Project; wide?: boolean }) {
             <ProjectLinks p={p} />
           </div>
         </div>
-        {shots.length > 0 && <PhoneStack shots={shots} />}
+        {desktop && p.url ? (
+          <WebPreview url={p.url} desktop={desktop} phone={shots[0]} />
+        ) : (
+          shots.length > 0 && <PhoneStack shots={shots} />
+        )}
       </article>
     </SpotlightCard>
   );
@@ -293,12 +336,13 @@ export function Projects() {
       <SectionHeading eyebrow="// proyectos" title="Cosas que he construido" />
       <div className="grid gap-5 md:grid-cols-2">
         {projects.map((p, i) => {
-          // Una tarjeta normal sin pareja (impar y última) ocupa todo el ancho.
-          const regular = projects.filter((q) => !q.featured);
-          const alone = !p.featured && regular.length % 2 === 1 && regular.at(-1) === p;
+          // Con capturas, la tarjeta ocupa todo el ancho para mostrarlas. Las demás van de a
+          // dos por fila, y la que queda sin pareja (impar y última) también se ensancha.
+          const small = projects.filter((q) => !q.featured && !q.detail?.screenshots.length);
+          const wide = !p.featured && (!small.includes(p) || (small.length % 2 === 1 && small.at(-1) === p));
           return (
-            <Reveal key={p.name} delay={i * 0.08} className={cn((p.featured || alone) && "md:col-span-2")}>
-              {p.featured ? <FeaturedProject p={p} /> : <ProjectCard p={p} wide={alone} />}
+            <Reveal key={p.name} delay={i * 0.08} className={cn((p.featured || wide) && "md:col-span-2")}>
+              {p.featured ? <FeaturedProject p={p} /> : <ProjectCard p={p} wide={wide} />}
             </Reveal>
           );
         })}

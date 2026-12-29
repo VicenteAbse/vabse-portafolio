@@ -33,10 +33,10 @@ export type Project = {
   name: string;
   description: string;
   stack: string[];
-  status?: "produccion" | "desarrollo";
+  status?: "produccion" | "demo" | "desarrollo";
   // Enlaces opcionales: si no hay, no se muestra el botón.
   url?: string; // sitio en producción
-  repo?: string;
+  repos?: { label: string; url: string }[];
   demo?: string;
   // Destacado: ocupa todo el ancho, con captura y la identidad visual del proyecto.
   featured?: boolean;
@@ -51,8 +51,11 @@ export type ProjectDetail = {
   slug: string;
   tagline: string;
   intro: string[];
-  // Capturas en orden; se muestran dentro de un marco de teléfono.
+  // Sitios web: capturas de escritorio (16:10), en ventana de navegador. Van primero.
+  desktopScreenshots?: { src: string; caption: string }[];
+  // Capturas de celular (720×1396), en marco de teléfono.
   screenshots: { src: string; caption: string }[];
+  stepsTitle: string;
   steps: { title: string; text: string }[];
   features: { title: string; text: string }[];
   tech: { title: string; items: string[] }[];
@@ -73,6 +76,71 @@ export const projects: Project[] = [
     featured: true,
     preview: { src: "/projects/abryl.jpg", alt: "Portada del sitio abryl.cl" },
     brand: { accent: "#a70b0b", logo: "/projects/abryl-logo.svg" },
+  },
+  {
+    name: "Sistema de reservas",
+    description:
+      "Reservas en línea con pago anticipado para negocios de servicios. El cliente elige servicio, día y hora, y paga por adelantado con Webpay Plus. Es una demostración con un negocio ficticio y el ambiente de prueba de Transbank.",
+    stack: ["Angular", "Angular Material", "Spring Boot", "PostgreSQL", "Webpay Plus", "Docker"],
+    status: "demo",
+    url: "https://reservas.vicenteabse.cl",
+    // repos: [
+    //   { label: "Frontend", url: "https://github.com/VicenteAbse/sistema-reservas-test-frontend" },
+    //   { label: "Backend", url: "https://github.com/VicenteAbse/sistema-reservas-test-backend" },
+    // ],
+    brand: { accent: "#0a8585" },
+    detail: {
+      slug: "reservas",
+      tagline: "Reserva tu hora y págala por adelantado.",
+      intro: [
+        "Los negocios chicos de servicios pierden tiempo coordinando horas por mensajes, y dinero cuando el cliente no llega. Este sistema resuelve las dos cosas: muestra solo las horas que están libres y pide el pago por adelantado para confirmar.",
+        "El ejemplo es «Estudio Calma», un centro de masajes ficticio. Puedes recorrer la demo completa: los pagos usan el ambiente de prueba de Transbank, así que no se cobra nada.",
+      ],
+      desktopScreenshots: [
+        { src: "/projects/reservas/pc-1-inicio.jpg", caption: "Portada" },
+        { src: "/projects/reservas/pc-2-servicios.jpg", caption: "Servicios y precios" },
+        { src: "/projects/reservas/pc-3-fecha-hora.jpg", caption: "Elegir día y hora" },
+        { src: "/projects/reservas/pc-4-pago.jpg", caption: "Resumen y pago" },
+      ],
+      screenshots: [
+        { src: "/projects/reservas/movil-1-inicio.jpg", caption: "Portada" },
+        { src: "/projects/reservas/movil-2-fecha-hora.jpg", caption: "Elegir día y hora" },
+        { src: "/projects/reservas/movil-3-pago.jpg", caption: "Resumen y pago" },
+      ],
+      stepsTitle: "De la hora libre a la reserva pagada",
+      steps: [
+        {
+          title: "Elige servicio, día y hora",
+          text: "El calendario muestra solo los horarios disponibles, según la atención del negocio y la duración de cada servicio.",
+        },
+        {
+          title: "La hora queda retenida",
+          text: "Mientras el cliente paga, nadie más puede tomarla. Tiene 10 minutos; si no paga, se libera sola.",
+        },
+        {
+          title: "Paga con Webpay Plus",
+          text: "El cliente paga en la página de Transbank y vuelve al sitio. Si el pago se rechaza, puede reintentar mientras le quede tiempo.",
+        },
+        {
+          title: "Se confirma la reserva",
+          text: "El backend consulta el resultado a Transbank antes de confirmar. El negocio ve la reserva y el pago en su panel.",
+        },
+      ],
+      features: [
+        { title: "Sin doble reserva", text: "La propia base de datos impide que dos reservas se crucen, aunque dos personas elijan la misma hora al mismo tiempo." },
+        { title: "Pagos tardíos resueltos", text: "Si un pago se aprueba tarde y la hora ya no está disponible, el sistema lo reembolsa." },
+        { title: "Panel de administración", text: "Reservas, pagos, servicios y horarios en un solo lugar. Los feriados de Chile están cargados hasta 2030 como días sin atención." },
+        { title: "Errores rastreables", text: "Cada error muestra un código al usuario, y con ese código se encuentra la solicitud exacta en los registros." },
+        { title: "Demo pública segura", text: "Datos de clientes enmascarados, límite de solicitudes por IP y reinicio automático todas las noches." },
+        { title: "Tests automatizados", text: "103 en el frontend y 62 en el backend, que se prueba contra un PostgreSQL real con Testcontainers." },
+      ],
+      tech: [
+        { title: "Sitio web", items: ["Angular 22", "TypeScript", "Angular Material 3", "RxJS", "Vitest"] },
+        { title: "API", items: ["Java 21", "Spring Boot 4.2", "Spring Security + JWT", "PostgreSQL 17 + Flyway", "Webpay Plus (Transbank)", "Testcontainers"] },
+        { title: "Infraestructura", items: ["Docker Compose", "Caddy (HTTPS automático)", "DigitalOcean"] },
+      ],
+      role: "Proyecto personal de punta a punta: diseño del flujo de reserva, desarrollo del frontend y de la API, integración con Webpay Plus, modelo de datos y publicación en un servidor propio.",
+    },
   },
   {
     name: "Trivy",
@@ -98,6 +166,7 @@ export const projects: Project[] = [
         { src: "/projects/trivy/07-crear-grupo.jpg", caption: "Crear un grupo" },
         { src: "/projects/trivy/08-crear-grupo-politica.jpg", caption: "Tamaño y política de acceso" },
       ],
+      stepsTitle: "De la idea al grupo",
       steps: [
         {
           title: "Crea un grupo",

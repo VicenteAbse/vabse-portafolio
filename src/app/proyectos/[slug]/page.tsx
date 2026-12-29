@@ -5,8 +5,7 @@ import { ViewTransition } from "react";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { ProjectGallery } from "@/components/project-gallery";
 import { Reveal } from "@/components/reveal";
-import { StatusBadge, StackList } from "@/components/sections";
-import { GitHubIcon } from "@/components/icons";
+import { RepoLinks, StatusBadge, StackList } from "@/components/sections";
 import { StoreBadges } from "@/components/store-badges";
 import { projects, site } from "@/content/site";
 
@@ -48,6 +47,7 @@ export default async function ProjectPage(props: PageProps<"/proyectos/[slug]">)
   const p = findProject(slug);
   if (!p?.detail) notFound();
   const d = p.detail;
+  const host = p.url && new URL(p.url).hostname.replace(/^www\./, "");
   const brand = p.brand?.accent ?? "var(--accent)";
 
   return (
@@ -82,35 +82,39 @@ export default async function ProjectPage(props: PageProps<"/proyectos/[slug]">)
             </div>
             <StackList stack={p.stack} />
             {d.stores && d.stores.length > 0 && <StoreBadges stores={d.stores} />}
-            {(p.url || p.repo) && (
-              <div className="mt-6 flex flex-wrap gap-4 text-sm">
+            {(p.url || p.repos) && (
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
                 {p.url && (
-                  <a href={p.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand)] px-4 py-2 font-medium text-white transition hover:brightness-125">
-                    Ver en vivo <ArrowUpRight className="size-4" />
+                  <a href={p.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand)] px-6 py-3 text-base font-medium text-white shadow-[0_0_30px_-6px] shadow-[var(--brand)] transition hover:brightness-125">
+                    Visitar {host} <ArrowUpRight className="size-5" />
                   </a>
                 )}
-                {p.repo && (
-                  <a href={p.repo} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-muted transition hover:text-foreground">
-                    <GitHubIcon className="size-4" /> Código
-                  </a>
-                )}
+                <RepoLinks repos={p.repos} />
               </div>
             )}
           </div>
         </div>
       </section>
 
-      {d.screenshots.length > 0 && (
+      {(d.desktopScreenshots || d.screenshots.length > 0) && (
         <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
           <Heading eyebrow="// capturas" title="Así se ve" />
-          <Reveal>
-            <ProjectGallery screenshots={d.screenshots} />
-          </Reveal>
+          {d.desktopScreenshots && (
+            <Reveal>
+              <ProjectGallery screenshots={d.desktopScreenshots} device="desktop" host={host} />
+            </Reveal>
+          )}
+          {d.screenshots.length > 0 && (
+            <Reveal className={d.desktopScreenshots && "mt-12"}>
+              {d.desktopScreenshots && <h3 className="mb-6 text-xl font-semibold">También en el celular</h3>}
+              <ProjectGallery screenshots={d.screenshots} />
+            </Reveal>
+          )}
         </section>
       )}
 
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <Heading eyebrow="// cómo funciona" title="De la idea al grupo" />
+        <Heading eyebrow="// cómo funciona" title={d.stepsTitle} />
         <ol className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {d.steps.map((s, i) => (
             <Reveal key={s.title} delay={i * 0.08} className="h-full">

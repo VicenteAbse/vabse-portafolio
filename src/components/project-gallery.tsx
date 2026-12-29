@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { ProjectDetail } from "@/content/site";
 import { cn } from "@/lib/utils";
+import { BrowserFrame } from "./device-frames";
 
 type Shot = ProjectDetail["screenshots"][number];
 
@@ -25,6 +26,22 @@ function PhoneFrame({ shot, priority }: { shot: Shot; priority?: boolean }) {
   );
 }
 
+function DesktopFrame({ shot, host, priority, large }: { shot: Shot; host?: string; priority?: boolean; large?: boolean }) {
+  return (
+    <BrowserFrame host={host}>
+      <Image
+        src={shot.src}
+        alt={shot.caption}
+        width={1920}
+        height={1200}
+        priority={priority}
+        sizes={large ? "90vw" : "(min-width: 768px) 640px, 85vw"}
+        className="h-auto w-full"
+      />
+    </BrowserFrame>
+  );
+}
+
 function NavButton({ dir, onClick, className }: { dir: 1 | -1; onClick: () => void; className?: string }) {
   const Icon = dir === 1 ? ChevronRight : ChevronLeft;
   return (
@@ -40,7 +57,16 @@ function NavButton({ dir, onClick, className }: { dir: 1 | -1; onClick: () => vo
 }
 
 // Fila de capturas que se desliza con el dedo (scroll-snap) y se amplía al tocar.
-export function ProjectGallery({ screenshots }: { screenshots: Shot[] }) {
+export function ProjectGallery({
+  screenshots,
+  device = "phone",
+  host,
+}: {
+  screenshots: Shot[];
+  device?: "phone" | "desktop";
+  host?: string;
+}) {
+  const desktop = device === "desktop";
   const dialogRef = useRef<HTMLDialogElement>(null);
   const rowRef = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState<number | null>(null);
@@ -69,21 +95,27 @@ export function ProjectGallery({ screenshots }: { screenshots: Shot[] }) {
         className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden"
       >
         {screenshots.map((shot, i) => (
-          <li key={shot.src} className="w-[68vw] max-w-[260px] shrink-0 snap-center sm:w-[240px]">
+          <li
+            key={shot.src}
+            className={cn("shrink-0 snap-center", desktop ? "w-[85vw] max-w-[640px]" : "w-[68vw] max-w-[260px] sm:w-[240px]")}
+          >
             <button
               type="button"
               onClick={() => setOpen(i)}
-              className="block w-full cursor-zoom-in rounded-[2.4rem] text-left transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand)]"
+              className={cn(
+                "block w-full cursor-zoom-in text-left transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand)]",
+                desktop ? "rounded-xl" : "rounded-[2.4rem]",
+              )}
               aria-label={`Ampliar: ${shot.caption}`}
             >
-              <PhoneFrame shot={shot} priority={i < 2} />
+              {desktop ? <DesktopFrame shot={shot} host={host} priority={i === 0} /> : <PhoneFrame shot={shot} priority={i < 2} />}
             </button>
             <p className="mt-3 text-center font-mono text-xs text-muted">{shot.caption}</p>
           </li>
         ))}
       </ul>
 
-      {screenshots.length > 3 && (
+      {screenshots.length > (desktop ? 1 : 3) && (
         <div className="mt-2 hidden justify-end gap-2 md:flex">
           <button type="button" onClick={() => scrollRow(-1)} aria-label="Capturas anteriores" className="rounded-full border border-border p-2 text-muted transition hover:text-foreground">
             <ChevronLeft className="size-5" />
@@ -110,7 +142,11 @@ export function ProjectGallery({ screenshots }: { screenshots: Shot[] }) {
           <div className="flex items-center gap-6">
             <NavButton dir={-1} onClick={() => step(-1)} className="hidden sm:block" />
             <figure
-              className="w-[min(calc(100vw-2rem),calc(75dvh*720/1396))] sm:w-[min(60vw,calc(85dvh*720/1396))]"
+              className={
+                desktop
+                  ? "w-[calc(100vw-2rem)] sm:w-[min(calc(100vw-12rem),calc(78dvh*1.6))]"
+                  : "w-[min(calc(100vw-2rem),calc(75dvh*720/1396))] sm:w-[min(60vw,calc(85dvh*720/1396))]"
+              }
               onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
               onTouchEnd={(e) => {
                 if (touchX.current === null) return;
@@ -119,7 +155,7 @@ export function ProjectGallery({ screenshots }: { screenshots: Shot[] }) {
                 if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
               }}
             >
-              <PhoneFrame shot={screenshots[open]} />
+              {desktop ? <DesktopFrame shot={screenshots[open]} host={host} large /> : <PhoneFrame shot={screenshots[open]} />}
               <figcaption className="mt-3 flex items-center justify-between gap-3 font-mono text-sm text-white/80 sm:justify-center">
                 <NavButton dir={-1} onClick={() => step(-1)} className="sm:hidden" />
                 <span className="text-center">
